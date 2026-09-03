@@ -2,6 +2,7 @@
 // Aqui podemos centralizar os dados ou buscar do github
 const jsonMembrosPadrao = [
   { nome: "Carlos Alberto Martins Cordeiro", funcao: "Prof. Dr." },
+  { nome: "Dr. Cristiney dos Santos", funcao: "Secretário da FEPESCA" },
   { nome: "Cleide Barbosa Marques de Sousa", funcao: "Profa. Dra." },
   { nome: "Daniel Abreu Vasconcelos Campelo", funcao: "Prof. Dr." },
   { nome: "Carlos Eduardo Rangel de Andrade", funcao: "Prof. Dr." },

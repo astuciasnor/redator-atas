@@ -23,6 +23,7 @@ const MEMBER_IDENTIFIER_OVERRIDES = {
 };
 const getIdentificadorPreferido = (nome) => MEMBER_IDENTIFIER_OVERRIDES[esc(nome)] || "";
 const REQUIRED_MEMBERS = [
+    { nome: "Dr. Cristiney dos Santos", funcao: "Secretário da FEPESCA" },
     { nome: "Nils Edvin Asp Neto", funcao: "Prof. Dr." },
     { nome: "Rafael Anaisce das Chagas", funcao: "Prof. Dr." },
     { nome: "Angelo Renato Silva Tavares", funcao: "Representante Discente" },
