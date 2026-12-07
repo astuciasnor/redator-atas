@@ -44,6 +44,15 @@
             </div>
         </header>
 
+        <div id="identidadeReuniaoVinculada" class="card vinculo-reuniao">
+            <strong id="tituloReuniaoVinculada"></strong>
+            <p id="estadoReuniaoVinculada" role="status">Abrindo a reunião compartilhada…</p>
+            <a class="btn" id="voltarReuniaoVinculada" href="reunioes.html">Voltar à pauta compartilhada</a>
+            <details id="registrosSemTema" hidden>
+                <summary>Registros recuperados de temas retirados ou sem correspondência</summary>
+                <pre id="conteudoRegistrosSemTema"></pre>
+            </details>
+        </div>
         <div class="workspace-shell">
             <aside class="sidebar">
                 <div class="sidebar-card sidebar-card-brand">
@@ -52,7 +61,7 @@
                 </div>
 
                 <nav class="sidebar-nav" aria-label="Seções do aplicativo">
-                    <a class="btn reunioes-link" href="reunioes.html">Reuniões compartilhadas</a>
+                    <a class="btn reunioes-link" id="reunioesCompartilhadas" href="reunioes.html">Reuniões compartilhadas</a>
                     <button class="tabbtn active" data-tab="identificacao">📌 Identificação</button>
                     <button class="tabbtn" data-tab="presencas">✅ Presenças</button>
                     <button class="tabbtn" data-tab="pautas">🗂️ Pautas</button>
@@ -626,6 +635,19 @@
     </div>
 
     <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog id="editorTemaVinculado" class="card">
+        <form id="formTemaVinculado" class="stack">
+            <h2 id="tituloEditorVinculado"></h2>
+            <label class="field">Tema<input name="titulo" required maxlength="160"></label>
+            <label class="field">Descrição compartilhada<textarea name="descricao" rows="6" maxlength="8000"></textarea></label>
+            <p id="erroTemaVinculado" class="helper" role="alert"></p>
+            <div class="reunioes-acoes">
+                <button type="submit" class="btn primary">Salvar na pauta compartilhada</button>
+                <button type="button" class="btn" id="cancelarTemaVinculado">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="vendor/jszip.min.js"></script>
     <script src="vendor/pptxgen.min.js"></script>

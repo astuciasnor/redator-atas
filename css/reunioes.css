@@ -117,3 +117,37 @@
     }
 }
 
+
+.vinculo-reuniao {
+    display: none;
+    margin: 16px 0;
+}
+
+.redator-vinculado .vinculo-reuniao,
+.redator-vinculo-carregando .vinculo-reuniao {
+    display: block;
+}
+
+.redator-vinculo-carregando .workspace-shell,
+.redator-vinculo-carregando .chips,
+.redator-vinculado [hidden],
+.vinculo-reuniao [hidden] {
+    display: none !important;
+}
+
+.descricao-pauta-online,
+#conteudoRegistrosSemTema {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+#editorTemaVinculado {
+    width: min(36rem, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    color: var(--text);
+    background: var(--panel);
+}
+
+#editorTemaVinculado::backdrop {
+    background: #08111fb0;
+}

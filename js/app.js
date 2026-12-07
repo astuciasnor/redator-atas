@@ -1,4 +1,12 @@
-const STORAGE_KEY = "fepesca_ata_state";
+const STORAGE_KEY_LOCAL = "fepesca_ata_state";
+let STORAGE_KEY = STORAGE_KEY_LOCAL;
+const ID_REUNIAO_URL = new URLSearchParams(location.search).get("reuniao");
+const REUNIAO_VINCULADA = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ID_REUNIAO_URL ?? "") ? ID_REUNIAO_URL : null;
+let redatorVinculado;
+let registrosVinculados = {};
+let assinaturaVinculada = "";
+let temaVinculadoEmEdicao;
+if (REUNIAO_VINCULADA) document.body.classList.add("redator-vinculo-carregando");
 const STORAGE_VERSION = 2;
 const DEFAULT_THEME = "light";
 const PENDING_TOAST_KEY = "fepesca_pending_toast";
@@ -212,14 +220,21 @@ const INFORME_ACTION_KEYWORDS = [
 ];
 
 document.addEventListener("DOMContentLoaded", async () => {
-    setupTabs();
-    setupHelpSubtopics();
-    setupGlobalListeners();
-    setupSpeechToText();
-
+    if (!REUNIAO_VINCULADA) prepararControles();
     membrosOriginais = normalizarMembrosBase(await getMembrosList());
+    if (REUNIAO_VINCULADA) {
+        try {
+            await iniciarVinculo();
+        } catch (erro) {
+            byId("estadoReuniaoVinculada").textContent = erro.message || "Não foi possível abrir a reunião.";
+            return;
+        }
+        prepararControles();
+        document.body.classList.remove("redator-vinculo-carregando");
+    } else {
+        restaurarEstado();
+    }
 
-    restaurarEstado();
     renderTabelaMembros();
     renderAllItems();
     renderLogoPreview();
@@ -229,6 +244,186 @@ document.addEventListener("DOMContentLoaded", async () => {
     sincronizarAtaSePossivel(true);
     showPendingToast();
 });
+
+function prepararControles() {
+    setupTabs();
+    setupHelpSubtopics();
+    setupGlobalListeners();
+    setupSpeechToText();
+}
+
+async function iniciarVinculo() {
+    const url = new URL("reunioes.html", location.href);
+    url.searchParams.set("reuniao", REUNIAO_VINCULADA);
+    byId("voltarReuniaoVinculada").href = url.href;
+    byId("estadoReuniaoVinculada").hidden = false;
+
+    const integracao = await import("./redator-vinculado.js");
+    redatorVinculado = await integracao.conectarRedator(REUNIAO_VINCULADA);
+    const compartilhados = await redatorVinculado.listar();
+    STORAGE_KEY = `${STORAGE_KEY_LOCAL}:${REUNIAO_VINCULADA}:${redatorVinculado.usuarioId}`;
+
+    let anterior = null;
+    if (!localStorage.getItem(STORAGE_KEY)) {
+        try {
+            const candidata = JSON.parse(localStorage.getItem(STORAGE_KEY_LOCAL));
+            if (integracao.sessaoCorresponde(candidata, redatorVinculado.reuniao, compartilhados)) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(candidata));
+                anterior = candidata;
+            }
+        } catch {
+            // Uma sessão local inválida não impede a abertura da pauta compartilhada.
+        }
+    }
+    const reuniao = redatorVinculado.reuniao;
+    restaurarEstado();
+    byId("tituloReuniao").value = integracao.INSTANCIAS[reuniao.instancia];
+    byId("dataReuniao").value = reuniao.data;
+    byId("horaInicio").value = reuniao.hora?.slice(0, 5) ?? "";
+    byId("localReuniao").value = reuniao.local_reuniao;
+    if (!localStorage.getItem(STORAGE_KEY)) {
+        byId("numeroAta").value = "";
+        byId("horaFim").value = "";
+    }
+
+    for (const id of ["tituloReuniao", "dataReuniao", "horaInicio", "localReuniao"]) byId(id).readOnly = true;
+    for (const id of ["btnNovaReuniao", "btnMesclarPautas", "btnMesclarInformes", "btnLimparPautas", "btnLimparInformes", "btnExportarPautas", "btnExportarInformes"]) {
+        byId(id).hidden = true;
+    }
+    document.querySelector('label[for="btnImportarSessao"]').hidden = true;
+    document.body.classList.add("redator-vinculado");
+    byId("reunioesCompartilhadas").href = url.href;
+    byId("reunioesCompartilhadas").textContent = "Pauta compartilhada e acessos";
+    byId("tituloReuniaoVinculada").textContent = reuniao.titulo;
+    byId("estadoReuniaoVinculada").textContent = "Pautas e informes compartilhados. Presenças, registros e a minuta da ata são salvos neste navegador.";
+    byId("voltarReuniaoVinculada").hidden = true;
+    document.querySelectorAll(".section-merge-hint").forEach((hint) => { hint.hidden = true; });
+
+    // Também recupera os registros de um rascunho vinculado já salvo.
+    if (!anterior && localStorage.getItem(STORAGE_KEY)) lembrarRegistros();
+    atualizarItensVinculados(compartilhados, anterior, integracao.juntarPauta);
+    salvarEstado();
+    configurarEdicaoVinculada(integracao.juntarPauta);
+}
+
+function lembrarRegistros() {
+    for (const item of [...pautas, ...informes]) {
+        if (item.versao != null) registrosVinculados[item.id] = { title: item.title, text: item.text };
+    }
+}
+
+function atualizarItensVinculados(itens, anterior, juntarPauta) {
+    const assinatura = JSON.stringify(itens);
+    if (assinatura === assinaturaVinculada) return;
+    assinaturaVinculada = assinatura;
+    lembrarRegistros();
+    const unidos = juntarPauta(itens, registrosVinculados, anterior);
+    pautas = unidos.pautas;
+    informes = unidos.informes;
+    const ids = new Set(itens.map(({ id }) => id));
+    const recuperados = Object.entries(registrosVinculados).filter(([id, nota]) => !ids.has(id) && nota.text);
+    byId("registrosSemTema").hidden = !recuperados.length;
+    byId("conteudoRegistrosSemTema").textContent = recuperados.map(([, nota]) => `${nota.title}\n${nota.text}`).join("\n\n");
+}
+
+function abrirEditorVinculado(tipo, original = null) {
+    const form = byId("formTemaVinculado");
+    form.dataset.tipo = tipo;
+    form.elements.titulo.value = original?.title ?? "";
+    form.elements.descricao.value = original?.descricao ?? "";
+    temaVinculadoEmEdicao = original;
+    byId("tituloEditorVinculado").textContent = `${original ? "Editar" : "Incluir"} ${tipo}`;
+    byId("erroTemaVinculado").textContent = "";
+    byId("editorTemaVinculado").showModal();
+}
+
+function configurarEdicaoVinculada(juntarPauta) {
+    let consultando = false;
+    let ultimaConsulta = 0;
+    async function atualizar({ manual = false } = {}) {
+        if ((!manual && consultando) || document.hidden) return;
+        if (!manual && (byId("editorTemaVinculado").open || document.activeElement?.matches(".editar-texto"))) return;
+        consultando = true;
+        const consulta = ++ultimaConsulta;
+        try {
+            const itens = await redatorVinculado.listar();
+            if (consulta !== ultimaConsulta) return;
+            const anterior = assinaturaVinculada;
+            atualizarItensVinculados(itens, null, juntarPauta);
+            if (anterior !== assinaturaVinculada) {
+                renderAllItems();
+                sincronizarAtaSePossivel();
+                salvarEstado();
+            }
+        } finally {
+            if (consulta === ultimaConsulta) consultando = false;
+        }
+    }
+
+    async function concluir(operacao, control) {
+        if (control.disabled) return;
+        control.disabled = true;
+        try {
+            if (!await operacao()) {
+                showToast("O item mudou na pauta compartilhada. Veja a versão atual antes de tentar novamente.", "error");
+                return false;
+            }
+            return true;
+        } catch {
+            showToast("Não foi possível salvar na pauta compartilhada.", "error");
+            return false;
+        } finally {
+            control.disabled = false;
+        }
+    }
+
+    on("cancelarTemaVinculado", "click", () => byId("editorTemaVinculado").close());
+    on("formTemaVinculado", "submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const dados = {
+            titulo: form.elements.titulo.value.trim(),
+            descricao: form.elements.descricao.value.trim(),
+            tipo: form.dataset.tipo,
+        };
+        const mensagem = byId("erroTemaVinculado");
+        if (!dados.titulo) {
+            mensagem.textContent = "Informe um título.";
+            return;
+        }
+        const salvo = await concluir(() => redatorVinculado.salvar(dados, temaVinculadoEmEdicao), event.submitter ?? form.querySelector("button[type=submit]"));
+        if (!salvo) {
+            mensagem.textContent = "Sua edição foi mantida nesta janela. Se outro editor alterou o item, consulte a versão compartilhada antes de tentar novamente.";
+            return;
+        }
+        byId("editorTemaVinculado").close();
+        atualizar({ manual: true }).catch(() => showToast("Tema salvo. A lista será atualizada na próxima consulta.", "error"));
+    });
+
+    byId("app").addEventListener("click", async (event) => {
+        const control = event.target.closest("[data-acao-vinculada]");
+        if (!control) return;
+        const card = control.closest(".item");
+        const original = [...pautas, ...informes].find((item) => item.id === card?.dataset.id);
+        if (!original) return;
+        const acao = control.dataset.acaoVinculada;
+        if (acao === "editar") {
+            abrirEditorVinculado(original.tipo, original);
+            return;
+        }
+        if (acao === "excluir" && !confirm(`Excluir “${original.title}” da pauta compartilhada?`)) return;
+        const tipo = original.tipo === "pauta" ? "informe" : "pauta";
+        const operacao = acao === "excluir"
+            ? () => redatorVinculado.excluir(original)
+            : () => redatorVinculado.salvar({ tipo }, original);
+        await concluir(operacao, control);
+        atualizar({ manual: true }).catch(() => showToast("Não foi possível atualizar a pauta agora.", "error"));
+    });
+
+    setInterval(() => {
+        atualizar().catch(() => {});
+    }, 5000);
+}
 
 function setupTabs() {
     document.querySelectorAll(".tabbtn").forEach((btn) => {
@@ -338,6 +533,10 @@ function setupGlobalListeners() {
     on("novaFuncao", "keydown", (event) => { if (event.key === "Enter") addNovoMembro(); });
 
     on("btnAddPauta", "click", () => {
+        if (redatorVinculado) {
+            abrirEditorVinculado("pauta");
+            return;
+        }
         pautas.push({ id: Date.now(), title: "Nova pauta", text: "" });
         renderPautas();
         sincronizarAtaSePossivel();
@@ -345,6 +544,10 @@ function setupGlobalListeners() {
     });
 
     on("btnAddInforme", "click", () => {
+        if (redatorVinculado) {
+            abrirEditorVinculado("informe");
+            return;
+        }
         informes.push({ id: Date.now(), title: "Novo informe", text: "" });
         renderInformes();
         sincronizarAtaSePossivel();
@@ -1699,13 +1902,19 @@ function criarItemHTML(item, tipo, index) {
                         </summary>
                         ${buildLegendDropdownHTML(tipo)}
                     </details>
-          <textarea class="itemtitle editar-titulo" rows="2" placeholder="Digite o título...">${escapeHtml(item.title)}</textarea>
+          <textarea class="itemtitle editar-titulo" rows="2" placeholder="Digite o título..."${redatorVinculado ? " readonly" : ""}>${escapeHtml(item.title)}</textarea>
         </div>
+        ${redatorVinculado && item.descricao ? `<p class="descricao-pauta-online">${escapeHtml(item.descricao)}</p>` : ""}
         <div class="item-actions">
+          ${redatorVinculado ? `
+            <button type="button" class="btn small" data-acao-vinculada="editar">Editar tema</button>
+            <button type="button" class="btn small" data-acao-vinculada="transformar">↳ ${isPauta ? "P/ Informe" : "P/ Pauta"}</button>
+            <button type="button" class="btn danger small" data-acao-vinculada="excluir">Excluir tema</button>
+          ` : `
           <button class="btn small btnTransformar" title="${isPauta ? "Transformar em Informe" : "Transformar em Pauta"}">↳ ${isPauta ? "P/ Informe" : "P/ Pauta"}</button>
           <button class="btn small btnMover" title="Mover para cima" data-dir="-1">↑</button>
           <button class="btn small btnMover" title="Mover para baixo" data-dir="1">↓</button>
-          <button class="btn danger small btnExcluir">Excluir</button>
+          <button class="btn danger small btnExcluir">Excluir</button>`}
         </div>
       </div>
       <div class="item-body">
@@ -2007,6 +2216,7 @@ function bindItemEvents(container, arrayOrigem) {
             }
         });
 
+        if (redatorVinculado) return;
         div.querySelector(".btnExcluir").addEventListener("click", () => {
             if (!confirm(`Excluir \"${obj.title || (arrayOrigem === pautas ? "pauta" : "informe")}\"?`)) return;
             arrayOrigem.splice(index, 1);
@@ -3438,7 +3648,9 @@ function nextSlide() { prevOrNextSlide(1); }
 function prevSlide() { prevOrNextSlide(-1); }
 
 function salvarEstado() {
+    if (redatorVinculado) lembrarRegistros();
     const state = {
+        ...(redatorVinculado ? { registrosVinculados } : {}),
         version: STORAGE_VERSION,
         meta: {
             tipo: byId("tipoReuniao")?.value || "",
@@ -3500,6 +3712,7 @@ function restaurarEstado() {
 
     try {
         const state = JSON.parse(rawState);
+        if (redatorVinculado) registrosVinculados = state.registrosVinculados ?? {};
         if (state.meta) {
             const tipoRestaurado = safeLower(state.meta.tipo);
             byId("tipoReuniao").value = (!tipoRestaurado || tipoRestaurado === "reunião ordinária do colegiado")

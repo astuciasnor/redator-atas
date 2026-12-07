@@ -158,6 +158,16 @@ function renderReuniao(registro, acessos) {
     porId("titulo").textContent = registro.titulo;
     porId("metadados").textContent = metadados(registro);
     porId("reuniao").hidden = false;
+    const redator = porId("abrir-redator");
+    if (podeEditar()) {
+        const url = new URL("./", location.href);
+        url.searchParams.set("reuniao", registro.id);
+        redator.href = url.href;
+        redator.textContent = "Abrir esta reunião no Redator";
+    } else {
+        redator.href = "./";
+        redator.textContent = "Redator de Atas";
+    }
     porId("acessos").hidden = papel !== "dono";
     porId("dados-reuniao").hidden = papel !== "dono";
     porId("exportar-sessao").hidden = !podeEditar();
@@ -226,6 +236,8 @@ async function aplicarSessao(sessao) {
     porId("sair").hidden = !usuario;
     porId("historico").hidden = true;
     porId("reuniao").hidden = true;
+    porId("abrir-redator").href = "./";
+    porId("abrir-redator").textContent = "Redator de Atas";
     porId("editor").close();
     reuniao = null;
     itens = [];
