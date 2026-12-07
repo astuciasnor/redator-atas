@@ -3,6 +3,7 @@ let STORAGE_KEY = STORAGE_KEY_LOCAL;
 const ID_REUNIAO_URL = new URLSearchParams(location.search).get("reuniao");
 const REUNIAO_VINCULADA = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ID_REUNIAO_URL ?? "") ? ID_REUNIAO_URL : null;
 let redatorVinculado;
+let rascunhoNuvem;
 let registrosVinculados = {};
 let assinaturaVinculada = "";
 let temaVinculadoEmEdicao;
@@ -232,6 +233,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             await iniciarVinculo();
         } catch (erro) {
             byId("estadoReuniaoVinculada").textContent = erro.message || "Não foi possível abrir a reunião.";
+            oferecerCopiaSemConexao(erro);
             return;
         }
         prepararControles();
@@ -249,6 +251,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     sincronizarAtaSePossivel(true);
     showPendingToast();
 });
+
+function chaveCopiaSemConexao() {
+    return "redator-copia-local:" + REUNIAO_VINCULADA;
+}
+
+function oferecerCopiaSemConexao(erro) {
+    const indisponivel = !navigator.onLine || erro instanceof TypeError || erro.status === 0 || erro.status >= 500
+        || /fetch|network/i.test(erro.message ?? "");
+    if (!indisponivel) return;
+    const chave = sessionStorage.getItem(chaveCopiaSemConexao());
+    const dados = chave ? localStorage.getItem(chave) : null;
+    if (!dados) return;
+    byId("estadoReuniaoVinculada").textContent = "O Supabase está indisponível. A última cópia desta reunião pode ser baixada neste navegador.";
+    const botao = byId("btnBackupSemConexao");
+    botao.hidden = false;
+    botao.addEventListener("click", () => baixarDadosSessao(dados, "Redator_copia_local.json"));
+}
+
+function mostrarEstadoRascunho(situacao, mensagem, temRecuperacao) {
+    byId("controlesRascunhoNuvem").hidden = false;
+    byId("estadoRascunhoNuvem").textContent = mensagem;
+    byId("btnAtivarRascunhoNuvem").hidden = situacao !== "ativar";
+    byId("btnUsarRascunhoNuvem").hidden = situacao !== "conflito";
+    byId("btnUsarRascunhoLocal").hidden = situacao !== "conflito";
+    byId("btnBaixarRascunhoAnterior").hidden = !temRecuperacao;
+}
+
+function configurarControlesRascunho() {
+    on("btnAtivarRascunhoNuvem", "click", () => rascunhoNuvem.ativar());
+    on("btnBaixarRascunhoAnterior", "click", () => {
+        const dados = localStorage.getItem(rascunhoNuvem.chaveAnterior);
+        if (dados) baixarDadosSessao(dados, "Redator_rascunho_recuperado.json");
+    });
+    async function resolver(usarServidor, botao) {
+        if (botao.disabled) return;
+        botao.disabled = true;
+        try {
+            const concluido = await rascunhoNuvem.resolver(usarServidor);
+            if (concluido && usarServidor) location.reload();
+            if (!concluido) showToast("A versão do Supabase não está disponível agora.", "error");
+        } catch {
+            showToast("Não foi possível resolver agora. Sua cópia está preservada.", "error");
+        } finally {
+            botao.disabled = false;
+        }
+    }
+    on("btnUsarRascunhoNuvem", "click", (e) => void resolver(true, e.currentTarget));
+    on("btnUsarRascunhoLocal", "click", (e) => {
+        if (confirm("Salvar a versão deste navegador no Supabase? A outra versão ficará disponível para baixar neste navegador.")) {
+            void resolver(false, e.currentTarget);
+        }
+    });
+    window.addEventListener("online", () => void rascunhoNuvem.enviar());
+}
 
 function prepararControles() {
     setupTabs();
@@ -280,6 +336,12 @@ async function iniciarVinculo() {
             // Uma sessão local inválida não impede a abertura da pauta compartilhada.
         }
     }
+    const { prepararRascunho } = await import("./rascunho-nuvem.js");
+    sessionStorage.setItem(chaveCopiaSemConexao(), STORAGE_KEY);
+    rascunhoNuvem = await prepararRascunho({
+        storage: localStorage, chave: STORAGE_KEY, servidor: redatorVinculado.rascunho, avisar: mostrarEstadoRascunho,
+    });
+    configurarControlesRascunho();
     const reuniao = redatorVinculado.reuniao;
     restaurarEstado();
     definirInstanciaReuniao(integracao.INSTANCIAS[reuniao.instancia]);
@@ -302,14 +364,15 @@ async function iniciarVinculo() {
     byId("reunioesCompartilhadas").href = url.href;
     byId("reunioesCompartilhadas").textContent = "Pauta compartilhada e acessos";
     byId("tituloReuniaoVinculada").textContent = reuniao.titulo;
-    byId("estadoReuniaoVinculada").textContent = "Pautas e informes compartilhados. Presenças, registros e a minuta da ata são salvos neste navegador.";
+    byId("ajudaArmazenamento").querySelector("p").textContent = "Abra esta reunião com sua conta para continuar em outro computador. Use Exportar Sessão para baixar uma cópia de reserva em JSON.";
+    byId("estadoReuniaoVinculada").textContent = "Pautas e informes compartilhados. O rascunho da ata é privado e vinculado à sua conta.";
     byId("voltarReuniaoVinculada").hidden = true;
     document.querySelectorAll(".section-merge-hint").forEach((hint) => { hint.hidden = true; });
 
     // Também recupera os registros de um rascunho vinculado já salvo.
     if (!anterior && localStorage.getItem(STORAGE_KEY)) lembrarRegistros();
     atualizarItensVinculados(compartilhados, anterior, integracao.juntarPauta);
-    salvarEstado();
+    salvarEstado({ alterarRascunho: false });
     configurarEdicaoVinculada(integracao.juntarPauta);
 }
 
@@ -360,7 +423,7 @@ function configurarEdicaoVinculada(juntarPauta) {
             if (anterior !== assinaturaVinculada) {
                 renderAllItems();
                 sincronizarAtaSePossivel();
-                salvarEstado();
+                salvarEstado({ alterarRascunho: false });
             }
         } finally {
             if (consulta === ultimaConsulta) consultando = false;
@@ -1386,18 +1449,22 @@ function updateThemeMeta() {
 }
 
 function exportarSessaoJSON() {
-    salvarEstado();
+    salvarEstado({ alterarRascunho: false });
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) {
         alert("Nenhum dado para salvar.");
         return;
     }
 
+    baixarDadosSessao(data, `${buildSessionFileBase()}_enviado-${formatTimestampNow()}.json`);
+}
+
+function baixarDadosSessao(data, arquivo) {
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${buildSessionFileBase()}_enviado-${formatTimestampNow()}.json`;
+    link.download = arquivo;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -3688,7 +3755,7 @@ function prevOrNextSlide(dir) {
 function nextSlide() { prevOrNextSlide(1); }
 function prevSlide() { prevOrNextSlide(-1); }
 
-function salvarEstado() {
+function salvarEstado({ alterarRascunho = true } = {}) {
     if (redatorVinculado) lembrarRegistros();
     const state = {
         ...(redatorVinculado ? { registrosVinculados } : {}),
@@ -3730,7 +3797,8 @@ function salvarEstado() {
     };
 
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (rascunhoNuvem) rascunhoNuvem.salvar(state, alterarRascunho);
+        else localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
         console.warn("Falha ao salvar estado", error);
         alert("Não foi possível salvar a sessão localmente. Verifique se a transcrição ou as logos estão muito grandes.");
