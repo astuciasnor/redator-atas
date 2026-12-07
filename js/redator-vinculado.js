@@ -6,9 +6,12 @@ export const INSTANCIAS = {
 };
 
 const ITENS = "redator_reuniao_itens";
+const RASCUNHOS = "redator_reuniao_rascunhos";
 
 function conferir(resposta) {
-    if (resposta.error) throw resposta.error;
+    if (resposta.error) {
+        throw Object.assign(new Error(resposta.error.message), { status: resposta.status, code: resposta.error.code });
+    }
     return resposta.data;
 }
 
@@ -91,6 +94,23 @@ export async function conectarRedator(reuniaoId) {
             .eq("id", original.id).eq("versao", original.versao).select("id").maybeSingle()));
     }
 
-    return { reuniao, usuarioId: usuario.id, listar, salvar, excluir };
+    const rascunho = {
+        async carregar() {
+            return conferir(await cliente.from(RASCUNHOS).select("dados,versao")
+                .eq("reuniao_id", reuniaoId).eq("usuario_id", usuario.id).maybeSingle());
+        },
+        async salvar(dados, versao) {
+            if (versao === null) {
+                const resposta = await cliente.from(RASCUNHOS).insert({ reuniao_id: reuniaoId, dados }).select("versao").single();
+                if (resposta.error?.code === "23505") return null;
+                return conferir(resposta);
+            }
+            return conferir(await cliente.from(RASCUNHOS).update({ dados })
+                .eq("reuniao_id", reuniaoId).eq("usuario_id", usuario.id).eq("versao", versao)
+                .select("versao").maybeSingle());
+        },
+    };
+
+    return { reuniao, usuarioId: usuario.id, listar, salvar, excluir, rascunho };
 }
 

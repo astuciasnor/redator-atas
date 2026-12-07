@@ -55,11 +55,13 @@ A área compartilhada funciona no site publicado ou em um servidor HTTP local.
 
 ### Redigir uma reunião compartilhada
 
-Na reunião, clique em **Abrir esta reunião no Redator**. As abas **Pautas** e **Informes** editam os temas da reunião compartilhada e exibem a descrição publicada. O registro telegráfico, as presenças, a transcrição e a minuta da ata ficam no rascunho local da conta e da reunião. Ao abrir pela primeira vez, uma sessão local com a mesma instância, data, horário e pelo menos um tema em comum é copiada para o rascunho vinculado. Se uma pauta for retirada, as anotações locais aparecem em **Registros recuperados**.
+Na reunião, clique em **Abrir esta reunião no Redator**. As abas **Pautas** e **Informes** editam os temas da reunião compartilhada e exibem a descrição publicada. O registro telegráfico, as presenças, a transcrição e a minuta são salvos automaticamente em um rascunho no Supabase, privado por conta e reunião. Para continuar em outro computador, entre com a mesma conta e abra a reunião no Redator. Se já houver um rascunho neste navegador, clique uma vez em **Salvar rascunho no Supabase** para ativar a sincronização. Uma sessão local com a mesma instância, data, horário e pelo menos um tema em comum também pode ser recuperada dessa forma. Se uma pauta for retirada, suas anotações ficam em **Registros recuperados**.
+
+Use **Exportar Sessão** para baixar uma cópia de reserva em JSON. Se a conexão cair enquanto o editor estiver aberto, as alterações ficam neste navegador e a sincronização é retomada quando a conexão volta. Se a reunião já tiver sido aberta na aba, uma falha de conexão ao reabrir oferece **Baixar cópia local em JSON**.
 
 ### Ativação no Supabase
 
-1. Escolha um projeto Supabase. Execute [a migração](supabase/migrations/001_reunioes.sql) no SQL Editor. Ela cria as tabelas e as permissões de acesso do Redator.
+1. Escolha um projeto Supabase. Execute as migrações [001](supabase/migrations/001_reunioes.sql) e [002](supabase/migrations/002_rascunhos.sql), nessa ordem, no SQL Editor. Elas criam as tabelas e as permissões de acesso do Redator.
 2. Configure a URL e a chave publicável do projeto em [js/reunioes-config.js](js/reunioes-config.js). Use a chave `sb_publishable_...` ou `anon`. Guarde as chaves secretas e a chave `service_role` fora do site.
 3. Em **Authentication → Users**, crie as contas individuais de quem vai usar o módulo e confirme os e-mails. Mantenha o cadastro público desabilitado em projetos dedicados ao Redator. Cada pessoa usa seu próprio e-mail e senha.
 4. Na tabela `redator_organizadores`, cadastre o e-mail confirmado de cada pessoa autorizada a criar reuniões e a instância `conselho` ou `nde`. Um e-mail pode ter as duas instâncias. No app, o organizador abre a reunião e concede **Editar** ou **Consultar** aos demais participantes e compartilha o link por seu canal habitual.

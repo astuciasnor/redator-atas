@@ -48,6 +48,16 @@
             <strong id="tituloReuniaoVinculada"></strong>
             <p id="estadoReuniaoVinculada" role="status">Abrindo a reunião compartilhada…</p>
             <a class="btn" id="voltarReuniaoVinculada" href="reunioes.html">Voltar à pauta compartilhada</a>
+            <div id="controlesRascunhoNuvem" hidden>
+                <p id="estadoRascunhoNuvem" role="status" aria-live="polite"></p>
+                <div class="reunioes-acoes">
+                    <button type="button" class="btn" id="btnAtivarRascunhoNuvem" hidden>Salvar rascunho no Supabase</button>
+                    <button type="button" class="btn" id="btnUsarRascunhoNuvem" hidden>Usar versão do Supabase</button>
+                    <button type="button" class="btn" id="btnUsarRascunhoLocal" hidden>Salvar minha versão</button>
+                    <button type="button" class="btn" id="btnBaixarRascunhoAnterior" hidden>Baixar versão anterior</button>
+                </div>
+            </div>
+            <button type="button" class="btn" id="btnBackupSemConexao" hidden>Baixar cópia local em JSON</button>
             <details id="registrosSemTema" hidden>
                 <summary>Registros recuperados de temas retirados ou sem correspondência</summary>
                 <pre id="conteudoRegistrosSemTema"></pre>
@@ -73,7 +83,7 @@
                     <button class="tabbtn tabbtn-highlight" data-tab="ajuda">❓ Ajuda</button>
                 </nav>
 
-                <div class="sidebar-card">
+                <div class="sidebar-card" id="ajudaArmazenamento">
                     <h3>Uso em vários computadores</h3>
                     <p>Os dados ficam salvos neste navegador. Use Salvar Sessão para gerar um JSON antes de trocar de computador, navegador ou aba privada.</p>
                 </div>
