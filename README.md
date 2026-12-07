@@ -43,3 +43,22 @@ Aplicação web estática para organizar reuniões da FEPESCA, registrar presen�
 ## Publicação online
 
 Este projeto pode ser publicado diretamente no GitHub Pages, sem build e sem servidor.
+
+
+## Reuniões compartilhadas
+
+Abra **Reuniões compartilhadas** no menu do Redator. A lista reúne as reuniões do Conselho da FEPESCA e do NDE para as quais a conta tem acesso. Quem organiza pode criar uma reunião e autorizar colaboradores por e-mail. A permissão de edição permite incluir, editar e excluir pautas e informes. A permissão de consulta permite acompanhar a reunião. O organizador pode mudar ou revogar os acessos.
+
+Uma reunião aberta sincroniza as alterações a cada cinco segundos. Se outra pessoa salvar o mesmo item primeiro, o editor mantém o texto digitado e avisa que há uma nova versão. O botão **Baixar sessão para ata** gera um JSON compatível com **Importar Sessão** no Redator.
+
+A área compartilhada funciona no site publicado ou em um servidor HTTP local.
+
+### Ativação no Supabase
+
+1. Escolha um projeto Supabase. Execute [a migração](supabase/migrations/001_reunioes.sql) no SQL Editor. Ela cria as tabelas e as permissões de acesso do Redator.
+2. Configure a URL e a chave publicável do projeto em [js/reunioes-config.js](js/reunioes-config.js). Use a chave `sb_publishable_...` ou `anon`. Guarde as chaves secretas e a chave `service_role` fora do site.
+3. Em **Authentication → Users**, crie as contas individuais de quem vai usar o módulo e confirme os e-mails. Mantenha o cadastro público desabilitado em projetos dedicados ao Redator. Cada pessoa usa seu próprio e-mail e senha.
+4. Na tabela `redator_organizadores`, cadastre o e-mail confirmado de cada pessoa autorizada a criar reuniões e a instância `conselho` ou `nde`. Um e-mail pode ter as duas instâncias. No app, o organizador abre a reunião e concede **Editar** ou **Consultar** aos demais participantes e compartilha o link por seu canal habitual.
+5. Publique o site estático. Confira com duas contas que quem recebeu apenas consulta consegue ver a pauta e que as alterações de uma conta editora aparecem na outra sessão.
+
+O endereço `reunioes.html` já é o destino que pode ser usado posteriormente em um atalho no Cardume.
