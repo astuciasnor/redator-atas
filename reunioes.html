@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Reuniões da FEPESCA</title>
+    <link rel="icon" type="image/png" href="img/logo_redador.png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/reunioes.css">
+    <script type="module" src="js/reunioes.js"></script>
+</head>
+<body data-theme="dark" class="reunioes-page">
+    <div class="wrap">
+        <header class="top">
+            <div class="brand">
+                <div class="logo brand-logo"><img src="img/logo_redador.png" alt=""></div>
+                <div>
+                    <h1>Reuniões da FEPESCA</h1>
+                    <p>Conselho da Faculdade e Núcleo Docente Estruturante</p>
+                </div>
+            </div>
+            <nav class="reunioes-acoes" aria-label="Navegação">
+                <a class="btn" href="./">Redator de Atas</a>
+                <button class="btn" type="button" id="sair" hidden>Sair</button>
+            </nav>
+        </header>
+
+        <main class="stack reunioes-main">
+            <p class="reunioes-status" id="status" role="status" aria-live="polite" hidden></p>
+            <form class="card stack reunioes-login" id="login" hidden>
+                <h2>Entrar</h2>
+                <label class="field">E-mail<input type="email" name="email" autocomplete="username" required></label>
+                <label class="field">Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+                <button type="submit" class="btn primary">Entrar</button>
+                <p class="helper">Use a conta autorizada para consultar ou editar suas reuniões.</p>
+            </form>
+
+            <section id="historico" class="stack" hidden>
+                <div class="card">
+                    <div class="reunioes-barra">
+                        <h2>Histórico de reuniões</h2>
+                        <label class="field">Instância
+                            <select id="filtro">
+                                <option value="">Todas</option>
+                                <option value="conselho">Conselho da FEPESCA</option>
+                                <option value="nde">NDE da FEPESCA</option>
+                            </select>
+                        </label>
+                    </div>
+                    <ul class="reunioes-lista" id="lista"></ul>
+                </div>
+                <form class="card stack" id="nova-reuniao" hidden>
+                    <h2>Nova reunião</h2>
+                    <div class="form-grid form-grid--2">
+                        <label class="field">Instância<select name="instancia" required></select></label>
+                        <label class="field">Título<input name="titulo" maxlength="160" required></label>
+                        <label class="field">Data<input type="date" name="data" required></label>
+                        <label class="field">Horário<input type="time" name="hora"></label>
+                        <label class="field field-span-2">Local ou link<input name="local_reuniao" maxlength="200"></label>
+                    </div>
+                    <div><button class="btn primary" type="submit">Criar reunião</button></div>
+                </form>
+            </section>
+
+            <section class="stack" id="reuniao" hidden>
+                <div class="card stack">
+                    <a class="reunioes-voltar" href="reunioes.html">← Todas as reuniões</a>
+                    <div class="reunioes-barra">
+                        <div>
+                            <p id="instancia" class="helper"></p>
+                            <h2 id="titulo"></h2>
+                            <p class="reunioes-metadados" id="metadados"></p>
+                        </div>
+                        <div class="reunioes-acoes">
+                            <button type="button" id="copiar-link" class="btn">Copiar link da reunião</button>
+                            <button type="button" id="exportar-sessao" class="btn" hidden>Baixar sessão para ata</button>
+                        </div>
+                    </div>
+                    <details id="dados-reuniao" hidden>
+                        <summary>Editar dados da reunião</summary>
+                        <form id="editar-reuniao" class="stack">
+                            <div class="form-grid form-grid--2">
+                                <label class="field">Título<input name="titulo" maxlength="160" required></label>
+                                <label class="field">Data<input type="date" name="data" required></label>
+                                <label class="field">Horário<input type="time" name="hora"></label>
+                                <label class="field">Local ou link<input name="local_reuniao" maxlength="200"></label>
+                            </div>
+                            <div><button type="submit" class="btn primary">Salvar dados da reunião</button></div>
+                        </form>
+                    </details>
+                </div>
+
+                <div class="reunioes-pautas">
+                    <section class="card">
+                        <div class="reunioes-barra">
+                            <h3>Pautas</h3>
+                            <button class="btn small" type="button" data-novo="pauta" hidden>Adicionar pauta</button>
+                        </div>
+                        <ul class="reunioes-lista" id="pautas"></ul>
+                    </section>
+                    <section class="card">
+                        <div class="reunioes-barra">
+                            <h3>Informes</h3>
+                            <button class="btn small" type="button" data-novo="informe" hidden>Adicionar informe</button>
+                        </div>
+                        <ul class="reunioes-lista" id="informes"></ul>
+                    </section>
+                </div>
+
+                <details class="card" id="acessos" hidden>
+                    <summary>Acesso à reunião</summary>
+                    <form class="stack" id="convidar">
+                        <div class="form-grid form-grid--2">
+                            <label class="field">E-mail<input type="email" name="email" required></label>
+                            <label class="field">Permissão
+                                <select name="papel">
+                                    <option value="edicao">Editar pautas e informes</option>
+                                    <option value="leitura">Consultar</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div><button type="submit" class="btn primary">Autorizar acesso</button></div>
+                    </form>
+                    <ul class="reunioes-lista" id="convidados"></ul>
+                </details>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="editor" class="card">
+        <form id="editar-item" class="stack">
+            <h2 id="editor-titulo"></h2>
+            <label class="field">Tema<input name="titulo" maxlength="160" required></label>
+            <label class="field">Descrição<textarea name="descricao" rows="6" maxlength="8000"></textarea></label>
+            <p id="editor-status" class="reunioes-status" role="status" hidden></p>
+            <div class="reunioes-acoes">
+                <button type="submit" class="btn primary">Salvar</button>
+                <button type="button" class="btn" id="cancelar-item">Cancelar</button>
+                <button type="button" class="btn danger" id="excluir-item" hidden>Excluir</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
+
