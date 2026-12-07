@@ -53,6 +53,10 @@ Uma reunião aberta sincroniza as alterações a cada cinco segundos. Se outra p
 
 A área compartilhada funciona no site publicado ou em um servidor HTTP local.
 
+### Redigir uma reunião compartilhada
+
+Na reunião, clique em **Abrir esta reunião no Redator**. As abas **Pautas** e **Informes** editam os temas da reunião compartilhada e exibem a descrição publicada. O registro telegráfico, as presenças, a transcrição e a minuta da ata ficam no rascunho local da conta e da reunião. Ao abrir pela primeira vez, uma sessão local com a mesma instância, data, horário e pelo menos um tema em comum é copiada para o rascunho vinculado. Se uma pauta for retirada, as anotações locais aparecem em **Registros recuperados**.
+
 ### Ativação no Supabase
 
 1. Escolha um projeto Supabase. Execute [a migração](supabase/migrations/001_reunioes.sql) no SQL Editor. Ela cria as tabelas e as permissões de acesso do Redator.
