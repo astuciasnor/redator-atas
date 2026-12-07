@@ -345,7 +345,11 @@ async function iniciarVinculo() {
     const reuniao = redatorVinculado.reuniao;
     restaurarEstado();
     definirInstanciaReuniao(integracao.INSTANCIAS[reuniao.instancia]);
-    byId("instanciaReuniao").disabled = true;
+    const instancia = byId("instanciaReuniao");
+    instancia.disabled = true;
+    byId("instanciaCadastrada").value = instancia.selectedOptions[0].textContent.trim();
+    byId("campoInstanciaEditavel").hidden = true;
+    byId("campoInstanciaCadastrada").hidden = false;
     atualizarOrgaoConvite();
     byId("dataReuniao").value = reuniao.data;
     byId("horaInicio").value = reuniao.hora?.slice(0, 5) ?? "";

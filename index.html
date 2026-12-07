@@ -45,7 +45,13 @@
         </header>
 
         <div id="identidadeReuniaoVinculada" class="card vinculo-reuniao">
-            <strong id="tituloReuniaoVinculada"></strong>
+            <div class="reunioes-barra">
+                <strong id="tituloReuniaoVinculada"></strong>
+                <nav class="reunioes-acoes" aria-label="Gerenciar reuniões">
+                    <a class="btn primary" href="reunioes.html#nova-reuniao">Nova reunião</a>
+                    <a class="btn" href="reunioes.html#historico">Histórico de reuniões</a>
+                </nav>
+            </div>
             <p id="estadoReuniaoVinculada" role="status">Abrindo a reunião compartilhada…</p>
             <a class="btn" id="voltarReuniaoVinculada" href="reunioes.html">Voltar à pauta compartilhada</a>
             <div id="controlesRascunhoNuvem" hidden>
@@ -101,13 +107,19 @@
                             <div class="card">
                                 <h3>Dados principais</h3>
                                 <div class="form-grid form-grid--3">
-                                    <div class="field">
+                                    <div class="field" id="campoInstanciaEditavel">
                                         <label for="instanciaReuniao">Instância da reunião</label>
                                         <select id="instanciaReuniao">
                                             <option value="conselho">Colegiado da FEPESCA</option>
                                             <option value="nde">NDE da FEPESCA</option>
                                             <option value="outra">Outra instância</option>
                                         </select>
+                                    </div>
+                                    <div id="campoInstanciaCadastrada" hidden>
+                                        <div class="field">
+                                            <label for="instanciaCadastrada">Instância cadastrada</label>
+                                            <input id="instanciaCadastrada" type="text" readonly />
+                                        </div>
                                     </div>
 
                                     <div class="field">
@@ -675,7 +687,7 @@
     <script src="vendor/docx.umd.js"></script>
     <script src="vendor/FileSaver.min.js"></script>
     <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=20261207-reunioes"></script>
 </body>
 
 </html>
