@@ -102,6 +102,15 @@
                                 <h3>Dados principais</h3>
                                 <div class="form-grid form-grid--3">
                                     <div class="field">
+                                        <label for="instanciaReuniao">Instância da reunião</label>
+                                        <select id="instanciaReuniao">
+                                            <option value="conselho">Colegiado da FEPESCA</option>
+                                            <option value="nde">NDE da FEPESCA</option>
+                                            <option value="outra">Outra instância</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="field">
                                         <label for="tipoReuniao">Tipo de Reunião</label>
                                         <input id="tipoReuniao" class="guardar" type="text" value="reunião ordinária" />
                                     </div>
@@ -111,10 +120,12 @@
                                         <input id="numeroAta" class="guardar" type="text" value="01/2026" />
                                     </div>
 
-                                    <div class="field">
-                                        <label for="tituloReuniao">Colegiado / Instância</label>
-                                        <input id="tituloReuniao" class="guardar" type="text"
-                                            value="Conselho Deliberativo da Faculdade de Engenharia de Pesca" />
+                                    <div class="field-span-3" id="campoInstanciaPersonalizada" hidden>
+                                        <div class="field">
+                                            <label for="tituloReuniao">Nome da instância</label>
+                                            <input id="tituloReuniao" class="guardar" type="text"
+                                                value="Conselho Deliberativo da Faculdade de Engenharia de Pesca" />
+                                        </div>
                                     </div>
 
                                     <div class="field">

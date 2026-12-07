@@ -15,6 +15,11 @@ const CONTRIBUTION_KIND = "fepesca-section-contribution";
 const CONTRIBUTION_VERSION = 1;
 const DEFAULT_TIPO_REUNIAO = "reunião ordinária";
 const DEFAULT_COLEGIADO = "Conselho Deliberativo da Faculdade de Engenharia de Pesca";
+const INSTANCIAS_REUNIAO = {
+    conselho: DEFAULT_COLEGIADO,
+    nde: "Núcleo Docente Estruturante da Faculdade de Engenharia de Pesca",
+};
+const DEFAULT_ORGAO_CONVITE = "Colegiado da Faculdade de Engenharia de Pesca";
 const DEFAULT_LOGOS = {
     ufpa: "img/logo_ufpa.png",
     iecos: "img/logo_iecos.png",
@@ -339,7 +344,9 @@ async function iniciarVinculo() {
     configurarControlesRascunho();
     const reuniao = redatorVinculado.reuniao;
     restaurarEstado();
-    byId("tituloReuniao").value = integracao.INSTANCIAS[reuniao.instancia];
+    definirInstanciaReuniao(integracao.INSTANCIAS[reuniao.instancia]);
+    byId("instanciaReuniao").disabled = true;
+    atualizarOrgaoConvite();
     byId("dataReuniao").value = reuniao.data;
     byId("horaInicio").value = reuniao.hora?.slice(0, 5) ?? "";
     byId("localReuniao").value = reuniao.local_reuniao;
@@ -686,6 +693,19 @@ function setupGlobalListeners() {
         if (event.key === "Escape") sairTelaCheia();
         if (event.key === "ArrowRight" || event.key === " ") prevOrNextSlide(1);
         if (event.key === "ArrowLeft") prevOrNextSlide(-1);
+    });
+
+    on("instanciaReuniao", "change", (event) => {
+        const outra = event.target.value === "outra";
+        byId("campoInstanciaPersonalizada").hidden = !outra;
+        if (outra) {
+            byId("tituloReuniao").focus();
+            byId("tituloReuniao").select();
+        } else {
+            byId("tituloReuniao").value = INSTANCIAS_REUNIAO[event.target.value];
+            atualizarOrgaoConvite();
+        }
+        handleEstruturaChange();
     });
 
     META_IDS.forEach((id) => {
@@ -1382,6 +1402,22 @@ function pararTranscricaoFala() {
     speechRecognitionPaused = true;
     updateSpeechControls("Pausando ditado...", "connecting");
     speechRecognition.stop();
+}
+
+function definirInstanciaReuniao(titulo) {
+    const nome = !esc(titulo) || safeLower(titulo) === "reunião fepesca" ? DEFAULT_COLEGIADO : esc(titulo);
+    const instancia = Object.keys(INSTANCIAS_REUNIAO).find((chave) => safeLower(INSTANCIAS_REUNIAO[chave]) === safeLower(nome)) ?? "outra";
+    byId("instanciaReuniao").value = instancia;
+    byId("campoInstanciaPersonalizada").hidden = instancia !== "outra";
+    byId("tituloReuniao").value = nome;
+}
+
+function atualizarOrgaoConvite() {
+    const campo = byId("emailOrgao");
+    const orgao = esc(campo.value);
+    if (!orgao || orgao === DEFAULT_ORGAO_CONVITE || orgao === INSTANCIAS_REUNIAO.nde) {
+        campo.value = byId("instanciaReuniao").value === "nde" ? INSTANCIAS_REUNIAO.nde : DEFAULT_ORGAO_CONVITE;
+    }
 }
 
 function handleEstruturaChange() {
@@ -2965,10 +3001,15 @@ function finalizarFrase(texto) {
     return /[.!?…:]$/.test(cleaned) ? cleaned : `${cleaned}.`;
 }
 
+function nomeInstanciaNaAta() {
+    const nome = getColegiadoAta().replace(/\s+\(FEPESCA\)$/i, "");
+    return safeLower(nome).endsWith("da faculdade de engenharia de pesca") ? nome : `${nome} da Faculdade de Engenharia de Pesca`;
+}
+
 function gerarTituloFormalAta() {
     const tipo = getTipoReuniaoAta();
-    const colegiado = getColegiadoAta();
-    return `Ata da ${tipo} do ${colegiado} da Faculdade de Engenharia de Pesca, realizada no dia ${formatDateLonga(byId("dataReuniao")?.value)}.`;
+    const colegiado = nomeInstanciaNaAta();
+    return `Ata da ${tipo} do ${colegiado}, realizada no dia ${formatDateLonga(byId("dataReuniao")?.value)}.`;
 }
 
 function gerarTextoAta() {
@@ -2979,7 +3020,7 @@ function gerarTextoAta() {
 function gerarAtaInstitucional(isResumida) {
     const tipo = getTipoReuniaoAta();
     const numero = esc(byId("numeroAta")?.value) || "__/____";
-    const colegiado = getColegiadoAta();
+    const colegiado = nomeInstanciaNaAta();
     const local = esc(byId("localReuniao")?.value) || "local não informado";
     const presidente = esc(byId("presidente")?.value) || "presidência não informada";
     const redigidaPor = esc(byId("redigidaPor")?.value) || "redator não informado";
@@ -2994,7 +3035,7 @@ function gerarAtaInstitucional(isResumida) {
     const presencasTexto = presentes.length ? presentes.join(", ") : "sem registro de presença";
 
     paragraphs.push(
-        `Aos ${numeroPorExtenso(dia)} dias do mês de ${mesExtenso} do ano de ${anoPorExtenso(ano)}, às ${horaInicio}, no(a) ${local}, realizou-se a ${tipo} do ${colegiado} da Faculdade de Engenharia de Pesca (FEPESCA), sob a presidência de ${presidente}. Estiveram presentes ${presencasTexto}.`
+        `Aos ${numeroPorExtenso(dia)} dias do mês de ${mesExtenso} do ano de ${anoPorExtenso(ano)}, às ${horaInicio}, no(a) ${local}, realizou-se a ${tipo} do ${colegiado} (FEPESCA), sob a presidência de ${presidente}. Estiveram presentes ${presencasTexto}.`
     );
 
     if (ausJust.length || ausSem.length) {
@@ -3787,10 +3828,7 @@ function restaurarEstado() {
                 ? DEFAULT_TIPO_REUNIAO
                 : state.meta.tipo;
             byId("numeroAta").value = state.meta.numero || `__/${new Date().getFullYear()}`;
-            const tituloRestaurado = esc(state.meta.titulo);
-            byId("tituloReuniao").value = (!tituloRestaurado || safeLower(tituloRestaurado) === "reunião fepesca")
-                ? DEFAULT_COLEGIADO
-                : tituloRestaurado;
+            definirInstanciaReuniao(state.meta.titulo);
             byId("dataReuniao").value = state.meta.data || "";
             byId("horaInicio").value = state.meta.horaIni || "09:00";
             byId("horaFim").value = state.meta.horaFim || "11:00";
@@ -3807,7 +3845,8 @@ function restaurarEstado() {
             selectedSpeechTheme = state.meta.transcricaoTema || "";
 
             byId("emailSaudacao").value = state.meta.eSaudacao || "Prezadas e prezados,";
-            byId("emailOrgao").value = state.meta.eOrgao || "Colegiado da Faculdade de Engenharia de Pesca";
+            byId("emailOrgao").value = state.meta.eOrgao || DEFAULT_ORGAO_CONVITE;
+            atualizarOrgaoConvite();
             byId("emailLink").value = state.meta.eLink || "";
             byId("emailAssinatura").value = state.meta.eAss || "Prof. Dr. Carlos Alberto Martins Cordeiro";
             byId("emailCargo").value = state.meta.eCargo || "Diretor da Faculdade de Engenharia de Pesca";

@@ -15,7 +15,7 @@ Aplicação web estática para organizar reuniões da FEPESCA, registrar presen�
 ## Como usar
 
 1. Abra o arquivo `index.html` no navegador.
-2. Preencha os dados da reunião.
+2. Em **Identificação**, escolha **Colegiado da FEPESCA** ou **NDE da FEPESCA** e preencha os dados da reunião. Ao abrir uma reunião compartilhada, o Redator exibe a instância já cadastrada.
 3. Revise a prévia da ata.
 4. Exporte em DOCX ou salve a sessão em JSON.
 
