@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="img/logo_redador.png">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/reunioes.css">
-    <script type="module" src="js/reunioes.js"></script>
+    <script type="module" src="js/reunioes.js?v=20261207-reunioes"></script>
 </head>
 <body data-theme="dark" class="reunioes-page">
     <div class="wrap">
@@ -51,7 +51,7 @@
                     <ul class="reunioes-lista" id="lista"></ul>
                 </div>
                 <form class="card stack" id="nova-reuniao" hidden>
-                    <h2>Nova reunião</h2>
+                    <h2 id="titulo-nova-reuniao" tabindex="-1">Nova reunião</h2>
                     <div class="form-grid form-grid--2">
                         <label class="field">Instância<select name="instancia" required></select></label>
                         <label class="field">Título<input name="titulo" maxlength="160" required></label>

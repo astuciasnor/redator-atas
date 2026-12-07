@@ -18,6 +18,7 @@ const TABELAS = {
 const CAMPOS_REUNIAO = "id,instancia,titulo,data,hora,local_reuniao,criada_por";
 const CAMPOS_ITEM = "id,tipo,titulo,descricao,versao";
 const reuniaoId = new URLSearchParams(location.search).get("reuniao");
+const abrirFormulario = !reuniaoId && location.hash === "#nova-reuniao";
 const porId = (id) => document.getElementById(id);
 
 let cliente;
@@ -106,10 +107,20 @@ async function carregarHistorico() {
     reunioes = valor(lista);
     const instancias = valor(organizadores);
     const form = porId("nova-reuniao");
-    form.elements.instancia.replaceChildren(...instancias.map(({ instancia }) => new Option(INSTANCIAS[instancia], instancia)));
+    const opcoes = instancias.map(({ instancia }) => new Option(INSTANCIAS[instancia], instancia));
+    if (opcoes.length > 1) {
+        const escolha = new Option("Selecione a instância", "", true, true);
+        escolha.disabled = true;
+        opcoes.unshift(escolha);
+    }
+    form.elements.instancia.replaceChildren(...opcoes);
     form.hidden = !instancias.length;
     porId("historico").hidden = false;
     renderHistorico();
+    if (abrirFormulario) {
+        if (form.hidden) status("Sua conta tem acesso às reuniões autorizadas. Para criar uma reunião, é preciso ter permissão de organização.", true);
+        else porId("titulo-nova-reuniao").focus();
+    }
 }
 
 function podeEditar() {
@@ -152,6 +163,12 @@ function renderAcessos(acessos) {
     }, "Nenhum acesso adicional autorizado.");
 }
 
+function linkRedator(id) {
+    const url = new URL("./", location.href);
+    url.searchParams.set("reuniao", id);
+    return url.href;
+}
+
 function renderReuniao(registro, acessos) {
     papel = registro.criada_por === usuario.id ? "dono" : acessos[0]?.papel;
     porId("instancia").textContent = INSTANCIAS[registro.instancia];
@@ -160,9 +177,7 @@ function renderReuniao(registro, acessos) {
     porId("reuniao").hidden = false;
     const redator = porId("abrir-redator");
     if (podeEditar()) {
-        const url = new URL("./", location.href);
-        url.searchParams.set("reuniao", registro.id);
-        redator.href = url.href;
+        redator.href = linkRedator(registro.id);
         redator.textContent = "Abrir esta reunião no Redator";
     } else {
         redator.href = "./";
@@ -335,7 +350,7 @@ function ligarControles() {
     aoEnviar("nova-reuniao", async (campos) => {
         const criada = valor(await cliente.from(TABELAS.reunioes)
             .insert({ ...camposReuniao(campos), instancia: campos.get("instancia") }).select("id").single());
-        location.assign(linkReuniao(criada.id));
+        location.assign(abrirFormulario ? linkRedator(criada.id) : linkReuniao(criada.id));
     });
     aoEnviar("editar-reuniao", async (campos) => {
         valor(await cliente.from(TABELAS.reunioes).update(camposReuniao(campos)).eq("id", reuniao.id).select("id").single());
